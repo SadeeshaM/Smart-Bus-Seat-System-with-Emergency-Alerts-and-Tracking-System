@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Yamu Lanka Premium</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg1: #06111f;
+            --bg2: #0b1f36;
+            --text: #ffffff;
+            --sub: #a7b4c6;
+            --glass: rgba(255,255,255,0.10);
+            --glass2: rgba(255,255,255,0.06);
+            --border: rgba(255,255,255,0.15);
+            --blue: #38bdf8;
+            --blue2: #2563eb;
+            --green: #22c55e;
+            --red: #ef4444;
+            --orange: #f59e0b;
+            --purple: #8b5cf6;
+            --seatAvailable: #94a3b8;
+            --seatOccupied: #ef4444;
+            --seatReserved: #f59e0b;
+            --seatSelected: #22c55e;
+            --navBg: rgba(8, 15, 28, 0.85);
+            --shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+
+        body.light {
+            --bg1: #dbeafe;
+            --bg2: #f8fafc;
+            --text: #0f172a;
+            --sub: #475569;
+            --glass: rgba(255,255,255,0.65);
+            --glass2: rgba(255,255,255,0.45);
+            --border: rgba(37,99,235,0.16);
+            --navBg: rgba(255,255,255,0.9);
+            --shadow: 0 10px 30px rgba(37,99,235,0.10);
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(56,189,248,0.25), transparent 30%),
+                radial-gradient(circle at top right, rgba(139,92,246,0.18), transparent 28%),
+                linear-gradient(160deg, var(--bg1), var(--bg2));
+            transition: 0.35s ease;
+            padding-bottom: 95px;
+            overflow-x: hidden;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .bgGlow {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .glow1, .glow2, .glow3 {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(50px);
+            opacity: 0.35;
+            animation: floatGlow 9s ease-in-out infinite;
+        }
+
+        .glow1 {
+            width: 220px;
+            height: 220px;
+            background: #0ea5e9;
+            top: 40px;
+            left: -50px;
+        }
+
+        .glow2 {
+            width: 180px;
+            height: 180px;
+            background: #8b5cf6;
+            right: -30px;
+            top: 150px;
+            animation-delay: 2s;
+        }
+
+        .glow3 {
+            width: 200px;
+            height: 200px;
+            background: #22c55e;
+            left: 30%;
+            bottom: 80px;
+            animation-delay: 4s;
+        }
+
+        @keyframes floatGlow {
+            0%,100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(-20px) translateX(12px); }
+        }
+
+        /* SPLASH */
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background:
+                radial-gradient(circle at top left, rgba(56,189,248,0.28), transparent 30%),
+                radial-gradient(circle at top right, rgba(139,92,246,0.22), transparent 28%),
+                linear-gradient(160deg, #06111f, #0b1f36);
+            transition: opacity 0.7s ease, visibility 0.7s ease;
+        }
+
+        #splashScreen.hideSplash {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .splashCard {
+            width: 90%;
+            max-width: 340px;
+            text-align: center;
+            padding: 30px 20px;
+            border-radius: 28px;
+            background: rgba(255,255,255,0.10);
+            border: 1px solid rgba(255,255,255,0.16);
+            backdrop-filter: blur(18px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            animation: splashPop 0.9s ease;
+        }
+
+        @keyframes splashPop {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .splashBus {
+            font-size: 56px;
+            animation: splashBusMove 1.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes splashBusMove {
+            from { transform: translateX(-8px); }
+            to { transform: translateX(8px); }
+        }
+
+        .splashTitle {
+            font-size: 30px;
+            font-weight: 800;
+            margin-top: 12px;
+        }
+
+        .splashSub {
+            font-size: 14px;
+            color: #cbd5e1;
+            margin-top: 8px;
+        }
+
+        .splashLoader {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            border: 4px solid rgba(255,255,255,0.15);
+            border-top: 4px solid #38bdf8;
+            margin: 20px auto 0;
+            animation: spin 1s linear infinite;
+        }
+
+        /* WELCOME */
+        #welcomeScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 4000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0,0,0,0.35);
+            backdrop-filter: blur(12px);
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        #welcomeScreen.hideWelcome {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .welcomeCard {
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            padding: 28px 22px;
+            border-radius: 28px;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.18);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 14px 36px rgba(0,0,0,0.35);
+            animation: welcomeUp 0.7s ease;
+        }
+
+        @keyframes welcomeUp {
+            from { transform: translateY(24px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .welcomeIcon {
+            width: 88px;
+            height: 88px;
+            margin: 0 auto 16px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            background: linear-gradient(135deg, rgba(56,189,248,0.28), rgba(37,99,235,0.30));
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+        }
+
+        .welcomeTitle {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .welcomeText {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 18px;
+        }
+
+        .welcomeFeatures {
+            text-align: left;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+
+        .welcomeFeatures div {
+            margin: 8px 0;
+            font-size: 14px;
+            color: #e2e8f0;
+        }
+
+        .enterBtn {
+            width: 100%;
+            border: none;
+            border-radius: 18px;
+            padding: 15px 16px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            color: white;
+            background: linear-gradient(135deg, #38bdf8, #2563eb);
+            box-shadow: 0 10px 20px rgba(37,99,235,0.32);
+            transition: 0.22s ease;
+        }
+
+        .enterBtn:hover {
+            transform: translateY(-2px);
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            padding: 14px 14px 6px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(12px);
+            background: rgba(0,0,0,0.08);
+        }
+
+        .topGlass {
+            max-width: 460px;
+            margin: auto;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+            padding: 12px 14px 16px;
+        }
+
+        .busTrack {
+            position: relative;
+            height: 34px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .movingBus {
+            position: absolute;
+            left: -60px;
+            top: 3px;
+            font-size: 24px;
+            animation: moveBus 7s linear infinite;
+        }
+
+        @keyframes moveBus {
+            0% { left: -60px; }
+            100% { left: 100%; }
+        }
+
+        .headerRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brandLeft {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .flagWrap {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        }
+
+        .flagWrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .title {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: var(--sub);
+            margin-top: 2px;
+        }
+
+        .modeBtn {
+            width: 42px;
+            height: 42px;
+            border: none;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.12);
+            color: var(--text);
+            font-size: 16px;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.14);
+            transition: 0.25s ease;
+        }
+
+        .modeBtn:hover {
+            transform: scale(1.06);
+        }
+
+        .page {
+            display: none;
+            padding: 10px 12px 20px;
+            animation: fadePage 0.28s ease;
+        }
+
+        .activePage {
+            display: block;
+        }
+
+        @keyframes fadePage {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .pageWrap {
+            max-width: 460px;
+            margin: auto;
+        }
+
+        .pageTitle {
+            font-size: 22px;
+            font-weight: 800;
+            margin: 8px 4px 14px;
+        }
+
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+            margin-bottom: 14px;
+        }
+
+        .heroCard {
+            padding: 18px;
+        }
+
+        .heroStatus {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .miniGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .miniStat {
+            background: var(--glass2);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 14px 12px;
+            text-align: left;
+            min-height: 78px;
+        }
+
+        .miniStat .label {
+            font-size: 12px;
+            color: var(--sub);
+            margin-bottom: 6px;
+        }
+
+        .miniStat .value {
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .statusBox {
+            border-radius: 18px;
+            padding: 14px;
+            margin-top: 10px;
+            font-weight: 700;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: var(--glass2);
+        }
+
+        .normal {
+            color: var(--green);
+        }
+
+        .panic {
+            color: #fff !important;
+            background: linear-gradient(135deg, rgba(239,68,68,0.85), rgba(127,29,29,0.9));
+            animation: pulseAlert 1s infinite;
+        }
+
+        .accident {
+            color: #fff !important;
+            background: linear-gradient(135deg, rgba(245,158,11,0.88), rgba(120,53,15,0.92));
+            animation: pulseAlert 1s infinite;
+        }
+
+        @keyframes pulseAlert {
+            0% { transform: scale(1); box-shadow: 0 0 0 rgba(239,68,68,0); }
+            50% { transform: scale(1.02); box-shadow: 0 0 18px rgba(239,68,68,0.25); }
+            100% { transform: scale(1); box-shadow: 0 0 0 rgba(239,68,68,0); }
+        }
+
+        .fullBusBanner {
+            display: none;
+            margin-top: 12px;
+            border-radius: 18px;
+            padding: 14px;
+            font-weight: 800;
+            text-align: center;
+            color: white;
+            background: linear-gradient(135deg, #dc2626, #7f1d1d);
+            animation: pulseAlert 1s infinite;
+        }
+
+        #map {
+            width: 100%;
+            height: 320px;
+            border-radius: 22px;
+            overflow: hidden;
+        }
+
+        .loadingWrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            color: var(--sub);
+            font-size: 14px;
+        }
+
+        .spinner {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.18);
+            border-top: 3px solid var(--blue);
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            color: var(--sub);
+        }
+
+        .legendItem {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .availableDot { background: var(--seatAvailable); }
+        .occupiedDot { background: var(--seatOccupied); }
+        .reservedDot { background: var(--seatReserved); }
+        .selectedDot { background: var(--seatSelected); }
+
+        .busLayout {
+            width: 100%;
+            max-width: 320px;
+            margin: 0 auto;
+            background: linear-gradient(180deg, #eef6ff, #dbeafe);
+            border: 4px solid #60a5fa;
+            border-radius: 34px;
+            padding: 16px 14px 22px;
+            position: relative;
+            box-shadow: inset 0 0 30px rgba(255,255,255,0.55), 0 15px 25px rgba(0,0,0,0.15);
+        }
+
+        .busShine {
+            position: absolute;
+            top: 10px;
+            left: 18px;
+            right: 18px;
+            height: 24px;
+            border-radius: 18px;
+            background: linear-gradient(to right, rgba(255,255,255,0.45), rgba(255,255,255,0.08));
+        }
+
+        .door {
+            width: 58px;
+            height: 12px;
+            margin: 6px auto 14px;
+            border-radius: 8px;
+            background: #bfdbfe;
+            border: 2px solid #1e3a8a;
+            position: relative;
+            z-index: 1;
+        }
+
+        .driver {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            box-shadow: 0 6px 16px rgba(37,99,235,0.35);
+        }
+
+        .seats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px 16px;
+            padding: 16px 18px 6px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .seat {
+            width: 24px;
+            height: 24px;
+            border-radius: 10px 10px 8px 8px;
+            background: linear-gradient(180deg, #cbd5e1, #94a3b8);
+            border: 2px solid rgba(255,255,255,0.9);
+            cursor: pointer;
+            transition: 0.22s ease;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.12);
+            position: relative;
+        }
+
+        .seat::after {
+            content: "";
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            top: 3px;
+            height: 5px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.35);
+        }
+
+        .seat:hover {
+            transform: translateY(-3px) scale(1.06);
+        }
+
+        .seat.occupied {
+            background: linear-gradient(180deg, #f87171, #dc2626);
+            cursor: not-allowed;
+        }
+
+        .seat.reserved {
+            background: linear-gradient(180deg, #fbbf24, #f59e0b);
+        }
+
+        .seat.selected {
+            background: linear-gradient(180deg, #4ade80, #16a34a);
+            box-shadow: 0 0 18px rgba(34,197,94,0.5);
+            transform: translateY(-3px) scale(1.08);
+        }
+
+        .seatInfo {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.7;
+        }
+
+        .bookingBox {
+            margin-top: 12px;
+            border-radius: 18px;
+            padding: 14px;
+            font-weight: 700;
+            background: linear-gradient(135deg, rgba(16,185,129,0.25), rgba(6,95,70,0.30));
+            border: 1px solid rgba(16,185,129,0.22);
+            text-align: center;
+        }
+
+        .primaryBtn {
+            width: 100%;
+            margin-top: 14px;
+            border: none;
+            border-radius: 18px;
+            padding: 14px 16px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            color: white;
+            background: linear-gradient(135deg, var(--blue), var(--blue2));
+            box-shadow: 0 10px 20px rgba(37,99,235,0.30);
+            transition: 0.22s ease;
+        }
+
+        .primaryBtn:hover {
+            transform: translateY(-2px);
+        }
+
+        .infoBox {
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 12px;
+            color: white;
+            font-weight: 700;
+            line-height: 1.8;
+            box-shadow: var(--shadow);
+        }
+
+        .driverBox {
+            background: linear-gradient(135deg, rgba(37,99,235,0.85), rgba(30,64,175,0.85));
+        }
+
+        .nextStopBox {
+            background: linear-gradient(135deg, rgba(139,92,246,0.85), rgba(91,33,182,0.85));
+        }
+
+        .summaryBox {
+            background: var(--glass2);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 16px;
+            line-height: 1.9;
+            font-weight: 700;
+        }
+
+        .settingsRow {
+            background: var(--glass2);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .settingsTitle {
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .smallText {
+            color: var(--sub);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .bottomNav {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            max-width: 460px;
+            margin: auto;
+            background: var(--navBg);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 8px;
+            z-index: 100;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        .bottomNav button {
+            width: 25%;
+            border: none;
+            background: transparent;
+            color: var(--sub);
+            padding: 8px 4px;
+            border-radius: 18px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            transition: 0.22s ease;
+        }
+
+        .bottomNav button i {
+            display: block;
+            font-size: 18px;
+            margin-bottom: 6px;
+        }
+
+        .bottomNav button.activeNav {
+            color: white;
+            background: linear-gradient(135deg, rgba(56,189,248,0.25), rgba(37,99,235,0.25));
+            box-shadow: inset 0 0 18px rgba(255,255,255,0.05);
+        }
+
+        .leaflet-control-attribution {
+            font-size: 10px !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- SPLASH SCREEN -->
+    <div id="splashScreen">
+        <div class="splashCard">
+            <div class="splashBus">🚌</div>
+            <div class="splashTitle">යමු ලංකා</div>
+            <div class="splashSub">Premium Smart Bus System</div>
+            <div class="splashLoader"></div>
+        </div>
+    </div>
+
+    <!-- WELCOME SCREEN -->
+    <div id="welcomeScreen" class="hidden">
+        <div class="welcomeCard">
+            <div class="welcomeIcon">🚌</div>
+            <div class="welcomeTitle">Welcome</div>
+            <div class="welcomeText">
+                Smart bus tracking for Sri Lanka with live location, seat booking, alerts, and bus information.
+            </div>
+
+            <div class="welcomeFeatures">
+                <div>📍 Live Bus Tracking</div>
+                <div>🪑 Smart Seat Booking</div>
+                <div>🚨 Panic & Accident Alerts</div>
+                <div>👨‍✈️ Driver & Route Information</div>
+            </div>
+
+            <button class="enterBtn" onclick="enterApp()">
+                Enter App
+            </button>
+        </div>
+    </div>
+
+    <div class="bgGlow">
+        <div class="glow1"></div>
+        <div class="glow2"></div>
+        <div class="glow3"></div>
+    </div>
+
+    <div class="app hidden" id="mainApp">
+        <div class="header">
+            <div class="topGlass">
+                <div class="busTrack">
+                    <div class="movingBus">🚌</div>
+                </div>
+
+                <div class="headerRow">
+                    <div class="brandLeft">
+                        <div class="flagWrap">
+                            <img src="https://flagcdn.com/w80/lk.png" alt="Sri Lanka Flag">
+                        </div>
+                        <div>
+                            <div class="title">යමු ලංකා</div>
+                            <div class="subtitle">Premium Smart Bus System</div>
+                        </div>
+                    </div>
+
+                    <button class="modeBtn" onclick="toggleMode()">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TRACKER PAGE -->
+        <div id="tracker" class="page activePage">
+            <div class="pageWrap">
+                <div class="pageTitle">Live Tracker</div>
+
+                <div class="card heroCard">
+                    <div id="status" class="heroStatus">Waiting for live data...</div>
+
+                    <div id="loadingBox" class="loadingWrap">
+                        <div class="spinner"></div>
+                        <span>Loading live bus data...</span>
+                    </div>
+
+                    <div class="miniGrid">
+                        <div class="miniStat">
+                            <div class="label">Current Location</div>
+                            <div id="coordinates" class="value">📍 --</div>
+                        </div>
+
+                        <div class="miniStat">
+                            <div class="label">Available Seats</div>
+                            <div id="seatStatus" class="value">🪑 --</div>
+                        </div>
+                    </div>
+
+                    <div id="fullBusBanner" class="fullBusBanner">
+                        ❌ BUS FULL - WAIT NEXT BUS
+                    </div>
+
+                    <div id="panicStatus" class="statusBox normal">
+                        ✅ Panic Normal
+                    </div>
+
+                    <div id="accidentStatus" class="statusBox normal">
+                        ✅ No Accident
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEATS PAGE -->
+        <div id="seats" class="page">
+            <div class="pageWrap">
+                <div class="pageTitle">Seat Booking</div>
+
+                <div class="card">
+                    <div class="legend">
+                        <div class="legendItem"><span class="dot availableDot"></span>Available</div>
+                        <div class="legendItem"><span class="dot occupiedDot"></span>Occupied</div>
+                        <div class="legendItem"><span class="dot reservedDot"></span>Reserved</div>
+                        <div class="legendItem"><span class="dot selectedDot"></span>Selected</div>
+                    </div>
+
+                    <div class="busLayout">
+                        <div class="busShine"></div>
+                        <div class="door"></div>
+                        <div class="seats" id="seatContainer"></div>
+                        <div class="driver"></div>
+                    </div>
+
+                    <div class="seatInfo" id="seatInfo">Loading seats...</div>
+
+                    <div class="bookingBox" id="bookingStatus">
+                        Tap an available seat to reserve
+                    </div>
+
+                    <button class="primaryBtn" onclick="reserveSelectedSeat()">
+                        <i class="fa-solid fa-ticket"></i> Reserve Selected Seat
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- INFO PAGE -->
+        <div id="info" class="page">
+            <div class="pageWrap">
+                <div class="pageTitle">Bus Information</div>
+
+                <div id="driverInfo" class="infoBox driverBox">
+                    👨‍✈️ Driver: --<br>
+                    🚌 Bus: --<br>
+                    🛣 Route: --
+                </div>
+
+                <div id="nextStop" class="infoBox nextStopBox">
+                    📍 Next Stop: Loading...
+                </div>
+
+                <div id="busSummary" class="summaryBox">
+                    Live bus details will appear here
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS PAGE -->
+        <div id="settings" class="page">
+            <div class="pageWrap">
+                <div class="pageTitle">Settings</div>
+
+                <div class="card">
+                    <div class="settingsRow">
+                        <div class="settingsTitle">Theme</div>
+                        <button class="primaryBtn" style="margin-top:8px;" onclick="toggleMode()">
+                            <i class="fa-solid fa-circle-half-stroke"></i> Toggle Dark / Light Mode
+                        </button>
+                    </div>
+
+                    <div class="settingsRow">
+                        <div class="settingsTitle">Notifications</div>
+                        <button class="primaryBtn" style="margin-top:8px;" onclick="alert('Notification settings coming soon')">
+                            <i class="fa-solid fa-bell"></i> Notification Option
+                        </button>
+                    </div>
+
+                    <div class="settingsRow">
+                        <div class="settingsTitle">About</div>
+                        <div class="smallText">
+                            Yamu Lanka Premium Smart Bus App<br>
+                            Live tracking, seat booking, alerts, and bus information.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM NAV -->
+        <div class="bottomNav">
+            <button id="nav-tracker" class="activeNav" onclick="showPage('tracker')">
+                <i class="fa-solid fa-location-dot"></i>Track
+            </button>
+            <button id="nav-seats" onclick="showPage('seats')">
+                <i class="fa-solid fa-couch"></i>Seats
+            </button>
+            <button id="nav-info" onclick="showPage('info')">
+                <i class="fa-solid fa-circle-info"></i>Info
+            </button>
+            <button id="nav-settings" onclick="showPage('settings')">
+                <i class="fa-solid fa-gear"></i>Settings
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function showPage(page) {
+            document.querySelectorAll(".page").forEach(function(p) {
+                p.classList.remove("activePage");
+            });
+
+            document.querySelectorAll(".bottomNav button").forEach(function(btn) {
+                btn.classList.remove("activeNav");
+            });
+
+            document.getElementById(page).classList.add("activePage");
+            document.getElementById("nav-" + page).classList.add("activeNav");
+
+            if (page === "tracker" && typeof map !== "undefined") {
+                setTimeout(function() {
+                    map.invalidateSize();
+                }, 250);
+            }
+        }
+
+        function toggleMode() {
+            document.body.classList.toggle("light");
+        }
+
+        function enterApp() {
+            document.getElementById("welcomeScreen").classList.add("hideWelcome");
+
+            setTimeout(function() {
+                document.getElementById("welcomeScreen").classList.add("hidden");
+                document.getElementById("mainApp").classList.remove("hidden");
+                if (typeof map !== "undefined") {
+                    setTimeout(function() {
+                        map.invalidateSize();
+                    }, 300);
+                }
+            }, 500);
+        }
+
+        // Splash -> Welcome
+        window.addEventListener("load", function() {
+            setTimeout(function() {
+                document.getElementById("splashScreen").classList.add("hideSplash");
+
+                setTimeout(function() {
+                    document.getElementById("splashScreen").classList.add("hidden");
+                    document.getElementById("welcomeScreen").classList.remove("hidden");
+                }, 700);
+            }, 2200);
+        });
+
+        var firebaseConfig = {
+            apiKey: "AIzaSyDXgJpMafxd0khrMD9JSspqvSG19Jo_e_w",
+            authDomain: "yamu-lankaaa.firebaseapp.com",
+            databaseURL: "https://yamu-lankaaa-default-rtdb.firebaseio.com/",
+            projectId: "yamu-lankaaa",
+            storageBucket: "yamu-lankaaa.firebasestorage.app",
+            messagingSenderId: "961175711770",
+            appId: "1:961175711770:web:ab670c7e328bdb471b21a3"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        var db = firebase.database();
+
+        var map = L.map('map').setView([7.0, 80.0], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        var marker = L.marker([7.0, 80.0]).addTo(map);
+
+        var busRoute = L.polyline([], {
+            color: '#38bdf8',
+            weight: 4
+        }).addTo(map);
+
+        let panicAlreadyShown = false;
+        let accidentAlreadyShown = false;
+        let selectedSeatNumber = null;
+        let latestSeatData = {};
+        let latestSensorSeatData = {};
+        let latestPlaceName = "";
+        let lastReverseKey = "";
+
+        function toBool(value) {
+            return value === true || value === "true" || value === 1 || value === "1";
+        }
+
+        function shortPlaceName(displayName) {
+            if (!displayName) return "Unknown place";
+            let parts = displayName.split(",").map(p => p.trim()).filter(Boolean);
+            return parts.slice(0, 4).join(", ");
+        }
+
+        function updatePlaceName(lat, lng) {
+            if (!lat || !lng) {
+                document.getElementById("coordinates").innerHTML = "📍 Waiting for GPS";
+                return;
+            }
+
+            let key = lat.toFixed(4) + "," + lng.toFixed(4);
+            if (key === lastReverseKey && latestPlaceName) {
+                document.getElementById("coordinates").innerHTML = "📍 " + latestPlaceName;
+                return;
+            }
+
+            lastReverseKey = key;
+            document.getElementById("coordinates").innerHTML = "📍 Finding place...";
+
+            fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + lat + "&lon=" + lng)
+                .then(response => response.json())
+                .then(data => {
+                    latestPlaceName = shortPlaceName(data.display_name);
+                    document.getElementById("coordinates").innerHTML = "📍 " + latestPlaceName;
+                })
+                .catch(() => {
+                    document.getElementById("coordinates").innerHTML = "📍 " + lat.toFixed(6) + ", " + lng.toFixed(6);
+                });
+        }
+
+        function mergeSeatData() {
+            let combined = {};
+            for (let i = 1; i <= 6; i++) {
+                combined["seat" + i] = latestSensorSeatData["seat" + i] || latestSeatData["seat" + i] || "available";
+            }
+            drawSeats(combined);
+        }
+
+        db.ref("location").limitToLast(1).on("value", function(snap) {
+            snap.forEach(function(s) {
+                let d = s.val();
+
+                let lat = parseFloat(d.lat) || 0;
+                let lng = parseFloat(d.lng) || 0;
+                let panic = toBool(d.panic);
+                let accident = toBool(d.accident);
+                let seats = d.availableSeats ?? "--";
+                let nextStop = d.nextStop || "Katunayake Junction";
+
+                latestSensorSeatData = {
+                    seat1: d.seat1 || "available",
+                    seat2: d.seat2 || "available",
+                    seat3: d.seat3 || "available",
+                    seat4: d.seat4 || "available",
+                    seat5: d.seat5 || "available",
+                    seat6: d.seat6 || "available"
+                };
+                mergeSeatData();
+
+                document.getElementById("status").innerHTML = "✅ Live Tracking Active";
+                updatePlaceName(lat, lng);
+                document.getElementById("seatStatus").innerHTML = "🪑 " + seats + "/" + (d.totalSeats || 6);
+                document.getElementById("nextStop").innerHTML = "📍 Next Stop: " + nextStop;
+
+                document.getElementById("busSummary").innerHTML =
+                    "📍 Place: " + (latestPlaceName || "Finding place...") + "<br>" +
+                    "📌 GPS: " + lat + ", " + lng + "<br>" +
+                    "🪑 Available Seats: " + seats + "/" + (d.totalSeats || 6) + "<br>" +
+                    "📍 Next Stop: " + nextStop;
+
+                document.getElementById("loadingBox").style.display = "none";
+
+                if (parseInt(seats) === 0) {
+                    document.getElementById("fullBusBanner").style.display = "block";
+                } else {
+                    document.getElementById("fullBusBanner").style.display = "none";
+                }
+
+                let panicBox = document.getElementById("panicStatus");
+
+                if (panic) {
+                    panicBox.innerHTML = "🚨 PANIC ACTIVE";
+                    panicBox.className = "statusBox panic";
+
+                    // No alert popup here, so the red bar changes immediately
+                    if (!panicAlreadyShown) {
+                        panicAlreadyShown = true;
+                    }
+                } else {
+                    panicBox.innerHTML = "✅ Panic Normal";
+                    panicBox.className = "statusBox normal";
+                    panicAlreadyShown = false;
+                }
+
+                let accidentBox = document.getElementById("accidentStatus");
+
+                if (accident) {
+                    accidentBox.innerHTML = "💥 ACCIDENT DETECTED";
+                    accidentBox.className = "statusBox panic";
+
+                    // No alert popup here, so the red bar changes immediately
+                    if (!accidentAlreadyShown) {
+                        accidentAlreadyShown = true;
+                    }
+                } else {
+                    accidentBox.innerHTML = "✅ No Accident";
+                    accidentBox.className = "statusBox normal";
+                    accidentAlreadyShown = false;
+                }
+
+                marker.setLatLng([lat, lng]);
+                busRoute.addLatLng([lat, lng]);
+                map.setView([lat, lng], 15);
+            });
+        });
+
+        db.ref("driver").on("value", function(snap) {
+            let driver = snap.val() || {};
+
+            document.getElementById("driverInfo").innerHTML =
+                "👨‍✈️ Driver: " + (driver.name || "Kamal") + "<br>" +
+                "🚌 Bus: " + (driver.bus || "NB-1234") + "<br>" +
+                "🛣 Route: " + (driver.route || "Negombo → Colombo");
+        });
+
+        const seatContainer = document.getElementById("seatContainer");
+        const seatInfo = document.getElementById("seatInfo");
+        const bookingStatus = document.getElementById("bookingStatus");
+
+        function drawSeats(data) {
+            seatContainer.innerHTML = "";
+            latestSeatData = data || {};
+
+            let occupiedCount = 0;
+            let reservedCount = 0;
+            let totalSeats = 6;
+
+            for (let i = 1; i <= totalSeats; i++) {
+                let seat = document.createElement("div");
+                seat.classList.add("seat");
+
+                let seatState = latestSeatData["seat" + i];
+
+                if (seatState === "occupied") {
+                    seat.classList.add("occupied");
+                    occupiedCount++;
+                } else if (seatState === "reserved") {
+                    seat.classList.add("reserved");
+                    reservedCount++;
+                }
+
+                if (selectedSeatNumber === i) {
+                    seat.classList.add("selected");
+                }
+
+                seat.title = "Seat " + i;
+
+                seat.onclick = function() {
+                    if (seatState === "occupied") {
+                        bookingStatus.innerHTML = "❌ Seat " + i + " is occupied";
+                        return;
+                    }
+
+                    if (seatState === "reserved") {
+                        bookingStatus.innerHTML = "⚠ Seat " + i + " is already reserved";
+                        return;
+                    }
+
+                    selectedSeatNumber = i;
+                    drawSeats(latestSeatData);
+                    bookingStatus.innerHTML = "✅ Seat " + i + " selected";
+                };
+
+                seatContainer.appendChild(seat);
+            }
+
+            let availableCount = totalSeats - occupiedCount - reservedCount;
+
+            seatInfo.innerHTML =
+                "Occupied: " + occupiedCount +
+                " | Reserved: " + reservedCount +
+                " | Available: " + availableCount;
+        }
+
+        function reserveSelectedSeat() {
+            if (!selectedSeatNumber) {
+                bookingStatus.innerHTML = "⚠ Please select a seat first";
+                return;
+            }
+
+            let seatKey = "seat" + selectedSeatNumber;
+            let currentState = latestSeatData[seatKey];
+
+            if (currentState === "occupied") {
+                bookingStatus.innerHTML = "❌ Cannot reserve occupied seat";
+                return;
+            }
+
+            if (currentState === "reserved") {
+                bookingStatus.innerHTML = "⚠ This seat is already reserved";
+                return;
+            }
+
+            db.ref("busSeats/" + seatKey).set("reserved")
+                .then(function() {
+                    bookingStatus.innerHTML = "🎟 Seat " + selectedSeatNumber + " reserved successfully";
+                    selectedSeatNumber = null;
+                })
+                .catch(function() {
+                    bookingStatus.innerHTML = "❌ Reservation failed";
+                });
+        }
+
+        db.ref("busSeats").on("value", function(snap) {
+            latestSeatData = snap.val() || {};
+            mergeSeatData();
+        });
+    </script>
+</body>
+</html>
